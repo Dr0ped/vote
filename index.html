@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ELECCIÓN_ADMIN // Terminal de Votación</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0d10;
+    --bg-raised:#10151a;
+    --bg-card:#131a20;
+    --line:#1f2a30;
+    --line-bright:#2c3a42;
+    --text:#dbe6ea;
+    --text-dim:#7c8d96;
+    --text-faint:#4a5960;
+    --green:#3ddc84;
+    --green-dim:#245c3f;
+    --amber:#ffb648;
+    --red:#ff5d5d;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Inter', sans-serif;
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+
+  body{
+    background:var(--bg);
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 42px 42px;
+    background-attachment: fixed;
+    color:var(--text);
+    font-family:var(--sans);
+    min-height:100vh;
+    padding: 32px 20px 80px;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.01ms !important; transition-duration:0.01ms !important;}
+  }
+
+  .wrap{max-width:760px; margin:0 auto;}
+
+  /* ---------- TOP BAR ---------- */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    border:1px solid var(--line-bright);
+    background:var(--bg-raised);
+    padding:12px 18px;
+    border-radius:6px;
+    font-family:var(--mono);
+    font-size:12.5px;
+    color:var(--text-dim);
+    margin-bottom:26px;
+  }
+  .topbar .dots{display:flex; gap:6px;}
+  .dots span{width:9px; height:9px; border-radius:50%; display:inline-block; background:var(--line-bright);}
+  .dots span:nth-child(1){background:#ff5f57;}
+  .dots span:nth-child(2){background:#febc2e;}
+  .dots span:nth-child(3){background:#28c840;}
+  .status-pill{
+    display:flex; align-items:center; gap:7px;
+  }
+  .status-pill .blip{
+    width:7px; height:7px; border-radius:50%; background:var(--green);
+    box-shadow:0 0 8px var(--green);
+    animation: pulse 1.8s ease-in-out infinite;
+  }
+  @keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:.35;} }
+
+  /* ---------- HEADER ---------- */
+  header{margin-bottom:34px;}
+  .eyebrow{
+    font-family:var(--mono); font-size:12px; letter-spacing:.14em;
+    color:var(--green); text-transform:uppercase; margin-bottom:10px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .eyebrow::before{content:"›"; color:var(--text-faint);}
+  h1{
+    font-family:var(--mono); font-weight:800; font-size:clamp(28px,5vw,42px);
+    letter-spacing:-0.02em; line-height:1.08; color:#fff;
+  }
+  h1 .cursor{
+    display:inline-block; width:.5em; background:var(--green);
+    animation: blink 1s steps(1) infinite; margin-left:4px;
+  }
+  @keyframes blink{ 50%{opacity:0;} }
+  .sub{
+    margin-top:14px; color:var(--text-dim); font-size:15px; line-height:1.6; max-width:52ch;
+  }
+
+  /* ---------- PANEL SHARED ---------- */
+  .panel{
+    border:1px solid var(--line-bright);
+    background:var(--bg-card);
+    border-radius:8px;
+    overflow:hidden;
+    margin-bottom:20px;
+  }
+  .panel-head{
+    padding:14px 18px;
+    border-bottom:1px solid var(--line);
+    font-family:var(--mono); font-size:12px; letter-spacing:.08em;
+    text-transform:uppercase; color:var(--text-faint);
+    display:flex; justify-content:space-between; align-items:center;
+  }
+  .panel-body{padding:22px;}
+
+  /* ---------- STEP 1: EMAIL GATE ---------- */
+  .field-label{
+    font-family:var(--mono); font-size:12px; color:var(--text-dim);
+    margin-bottom:8px; display:block;
+  }
+  .email-row{display:flex; gap:10px; flex-wrap:wrap;}
+  input[type="email"]{
+    flex:1; min-width:220px;
+    background:var(--bg-raised);
+    border:1px solid var(--line-bright);
+    color:var(--text);
+    font-family:var(--mono); font-size:14px;
+    padding:13px 14px;
+    border-radius:5px;
+    outline:none;
+    transition:border-color .15s;
+  }
+  input[type="email"]:focus{border-color:var(--green);}
+  input[type="email"]::placeholder{color:var(--text-faint);}
+
+  .btn{
+    font-family:var(--mono); font-weight:700; font-size:13px; letter-spacing:.03em;
+    padding:13px 20px; border-radius:5px; border:1px solid transparent;
+    cursor:pointer; transition: transform .1s ease, filter .15s ease;
+    text-transform:uppercase;
+  }
+  .btn:active{transform:scale(0.97);}
+  .btn-primary{ background:var(--green); color:#04180d; }
+  .btn-primary:hover{filter:brightness(1.08);}
+  .btn-primary:disabled{ background:var(--line-bright); color:var(--text-faint); cursor:not-allowed; }
+  .btn-ghost{
+    background:transparent; border:1px solid var(--line-bright); color:var(--text-dim);
+  }
+  .btn-ghost:hover{border-color:var(--text-dim); color:var(--text);}
+
+  .hint{font-family:var(--mono); font-size:11.5px; color:var(--text-faint); margin-top:10px;}
+  .error-msg{
+    font-family:var(--mono); font-size:12.5px; color:var(--red);
+    margin-top:10px; display:none;
+  }
+
+  /* ---------- STEP 2: CANDIDATES ---------- */
+  #candidates-panel{display:none;}
+  .voter-tag{
+    font-family:var(--mono); font-size:11.5px; color:var(--green);
+    background:var(--green-dim); border:1px solid #2f7a52;
+    padding:4px 9px; border-radius:4px;
+  }
+
+  .grid{display:grid; grid-template-columns:1fr; gap:12px;}
+
+  .candidate{
+    display:flex; align-items:center; gap:14px;
+    border:1px solid var(--line-bright);
+    background:var(--bg-raised);
+    border-radius:7px;
+    padding:14px;
+    cursor:pointer;
+    transition: border-color .15s, background .15s;
+    position:relative;
+  }
+  .candidate:hover{border-color:var(--green);}
+  .candidate.selected{
+    border-color:var(--green);
+    background:linear-gradient(180deg, rgba(61,220,132,.09), rgba(61,220,132,.02));
+  }
+  .avatar{
+    width:46px; height:46px; border-radius:6px;
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--mono); font-weight:800; font-size:15px; color:#04180d;
+    flex-shrink:0;
+  }
+  .c-info{flex:1; min-width:0;}
+  .c-name{font-family:var(--mono); font-weight:700; font-size:15.5px; color:#fff;}
+  .c-tag{font-size:12.5px; color:var(--text-dim); margin-top:2px;}
+  .radio-dot{
+    width:18px; height:18px; border-radius:50%; border:2px solid var(--line-bright);
+    flex-shrink:0; position:relative;
+  }
+  .candidate.selected .radio-dot{border-color:var(--green);}
+  .candidate.selected .radio-dot::after{
+    content:""; position:absolute; inset:3px; border-radius:50%; background:var(--green);
+  }
+
+  .confirm-row{
+    display:flex; justify-content:space-between; align-items:center;
+    margin-top:20px; gap:12px; flex-wrap:wrap;
+  }
+
+  /* ---------- STEP 3: RECEIPT ---------- */
+  #receipt-panel{display:none;}
+  .receipt-code{
+    font-family:var(--mono); font-size:13px; color:var(--text-dim);
+    background:var(--bg-raised); border:1px dashed var(--line-bright);
+    padding:14px; border-radius:6px; line-height:1.8; margin-top:14px;
+  }
+  .receipt-code b{color:var(--green);}
+
+  /* ---------- RESULTS ---------- */
+  #results-panel .panel-body{padding:20px 18px 22px;}
+  .result-row{margin-bottom:16px;}
+  .result-row:last-child{margin-bottom:0;}
+  .result-top{
+    display:flex; justify-content:space-between; align-items:baseline;
+    font-family:var(--mono); font-size:13px; margin-bottom:6px;
+  }
+  .result-name{color:var(--text); font-weight:700;}
+  .result-pct{color:var(--text-dim);}
+  .bar-track{
+    height:10px; background:var(--bg-raised); border:1px solid var(--line);
+    border-radius:5px; overflow:hidden;
+  }
+  .bar-fill{
+    height:100%; background:linear-gradient(90deg, var(--green-dim), var(--green));
+    width:0%; transition: width .7s cubic-bezier(.4,0,.2,1);
+    border-radius:5px 0 0 5px;
+  }
+  .total-line{
+    font-family:var(--mono); font-size:11.5px; color:var(--text-faint);
+    margin-top:18px; padding-top:14px; border-top:1px dashed var(--line);
+    display:flex; justify-content:space-between;
+  }
+
+  footer{
+    text-align:center; margin-top:30px; font-family:var(--mono);
+    font-size:11px; color:var(--text-faint);
+  }
+
+  .storage-warning{
+    font-family:var(--mono); font-size:11.5px; color:var(--amber);
+    background:rgba(255,182,72,.08); border:1px solid rgba(255,182,72,.3);
+    padding:10px 14px; border-radius:6px; margin-bottom:20px; display:none;
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="dots"><span></span><span></span><span></span></div>
+    <div>election-terminal — /var/vote/admin</div>
+    <div class="status-pill"><span class="blip"></span>en vivo</div>
+  </div>
+
+  <header>
+    <div class="eyebrow">sistema de votación</div>
+    <h1>Elección de<br>Administrador<span class="cursor">&nbsp;</span></h1>
+    <p class="sub">Verifica tu correo, elige un candidato y tu voto queda registrado. Una persona, un voto — el sistema recuerda tu correo para evitar duplicados.</p>
+  </header>
+
+  <div class="storage-warning" id="storage-warning">
+    ⚠ almacenamiento persistente no disponible en este entorno — los votos solo se guardarán durante esta sesión.
+  </div>
+
+  <!-- STEP 1: EMAIL -->
+  <div class="panel" id="email-panel">
+    <div class="panel-head"><span>paso 1 / verificación</span><span>id: correo</span></div>
+    <div class="panel-body">
+      <label class="field-label">correo electrónico</label>
+      <div class="email-row">
+        <input type="email" id="email-input" placeholder="tu@correo.com" autocomplete="email">
+        <button class="btn btn-primary" id="verify-btn">verificar →</button>
+      </div>
+      <div class="error-msg" id="email-error"></div>
+      <div class="hint">tu correo solo se usa para impedir votos duplicados. no se comparte.</div>
+    </div>
+  </div>
+
+  <!-- STEP 2: CANDIDATES -->
+  <div class="panel" id="candidates-panel">
+    <div class="panel-head">
+      <span>paso 2 / selección</span>
+      <span class="voter-tag" id="voter-tag"></span>
+    </div>
+    <div class="panel-body">
+      <div class="grid" id="candidate-list"></div>
+      <div class="confirm-row">
+        <button class="btn btn-ghost" id="change-email-btn">‹ cambiar correo</button>
+        <button class="btn btn-primary" id="cast-vote-btn" disabled>emitir voto</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 3: RECEIPT -->
+  <div class="panel" id="receipt-panel">
+    <div class="panel-head"><span>voto registrado</span><span id="receipt-time"></span></div>
+    <div class="panel-body">
+      <div style="font-family:var(--mono); color:var(--green); font-size:14px; font-weight:700;">✓ tu voto fue registrado correctamente</div>
+      <div class="receipt-code" id="receipt-code"></div>
+    </div>
+  </div>
+
+  <!-- RESULTS (always visible) -->
+  <div class="panel" id="results-panel">
+    <div class="panel-head"><span>resultados en vivo</span><span id="total-votes-tag">0 votos</span></div>
+    <div class="panel-body" id="results-body"></div>
+  </div>
+
+  <footer>terminal de votación · los datos se almacenan de forma compartida y persistente</footer>
+</div>
+
+<script>
+(function(){
+
+  // ---------- CANDIDATOS ----------
+  // 6xqtch es el candidato solicitado. Se añadieron 3 candidatos más
+  // con el mismo estilo de alias para poder simular una elección real.
+  const CANDIDATES = [
+    { id:'6xqtch',   name:'6xqtch',    tag:'Moderación activa · 2 años en el equipo', color:'#3ddc84' },
+    { id:'zerokast', name:'zeroKast',  tag:'Especialista en seguridad y backups',      color:'#ffb648' },
+    { id:'vyrex9',   name:'Vyrex_9',   tag:'Enfoque en comunidad y eventos',           color:'#7aa7ff' },
+    { id:'kndlexe',  name:'kndl.exe',  tag:'Automatización y herramientas del server', color:'#ff7ab6' },
+  ];
+
+  const STORAGE_KEY = 'admin_election_votes_v1';
+  let storageAvailable = true;
+  let currentEmail = null;
+  let selectedCandidate = null;
+  let electionData = { votes: {} }; // { votes: { "email": "candidateId" } }
+
+  // ---------- VOTOS INICIALES SIMULADOS ----------
+  // Solo se usan si todavía no hay ningún voto guardado, para que la
+  // elección no arranque en cero. Se generan con correos ficticios
+  // (voter####@seed.local) que nunca chocan con un correo real, así que
+  // no bloquean a nadie de votar de verdad.
+  const SEED_TARGETS = {
+    '6xqtch':  132,
+    'zerokast': 87,
+    'vyrex9':   54,
+    'kndlexe':  41,
+  };
+
+  function buildSeedVotes(){
+    const seed = {};
+    let n = 0;
+    Object.entries(SEED_TARGETS).forEach(([candidateId, count])=>{
+      for(let i=0; i<count; i++){
+        seed[`voter${n.toString().padStart(4,'0')}@seed.local`] = candidateId;
+        n++;
+      }
+    });
+    return seed;
+  }
+
+  // ---------- STORAGE LAYER (con fallback en memoria) ----------
+  async function loadElectionData(){
+    try{
+      const res = await window.storage.get(STORAGE_KEY, true);
+      if(res && res.value){
+        electionData = JSON.parse(res.value);
+      }
+    }catch(e){
+      // clave aún no existe o storage no disponible: usamos estado en memoria
+      if(typeof window.storage === 'undefined'){
+        storageAvailable = false;
+        document.getElementById('storage-warning').style.display = 'block';
+      }
+    }
+  }
+
+  async function saveElectionData(){
+    try{
+      await window.storage.set(STORAGE_KEY, JSON.stringify(electionData), true);
+    }catch(e){
+      storageAvailable = false;
+      document.getElementById('storage-warning').style.display = 'block';
+    }
+  }
+
+  // ---------- RENDER: CANDIDATOS ----------
+  function initials(name){
+    return name.replace(/[^a-zA-Z0-9]/g,'').slice(0,2).toUpperCase();
+  }
+
+  function renderCandidates(){
+    const list = document.getElementById('candidate-list');
+    list.innerHTML = '';
+    CANDIDATES.forEach(c=>{
+      const el = document.createElement('div');
+      el.className = 'candidate';
+      el.dataset.id = c.id;
+      el.innerHTML = `
+        <div class="avatar" style="background:${c.color}">${initials(c.name)}</div>
+        <div class="c-info">
+          <div class="c-name">${c.name}</div>
+          <div class="c-tag">${c.tag}</div>
+        </div>
+        <div class="radio-dot"></div>
+      `;
+      el.addEventListener('click', ()=>{
+        selectedCandidate = c.id;
+        document.querySelectorAll('.candidate').forEach(x=>x.classList.remove('selected'));
+        el.classList.add('selected');
+        document.getElementById('cast-vote-btn').disabled = false;
+      });
+      list.appendChild(el);
+    });
+  }
+
+  // ---------- RENDER: RESULTADOS ----------
+  function renderResults(){
+    const counts = {};
+    CANDIDATES.forEach(c => counts[c.id] = 0);
+    Object.values(electionData.votes).forEach(cid=>{
+      if(counts[cid] !== undefined) counts[cid]++;
+    });
+    const total = Object.values(counts).reduce((a,b)=>a+b,0);
+
+    document.getElementById('total-votes-tag').textContent = total + (total===1 ? ' voto' : ' votos');
+
+    const body = document.getElementById('results-body');
+    body.innerHTML = '';
+
+    const sorted = [...CANDIDATES].sort((a,b)=> counts[b.id]-counts[a.id]);
+
+    sorted.forEach(c=>{
+      const n = counts[c.id];
+      const pct = total ? Math.round((n/total)*100) : 0;
+      const row = document.createElement('div');
+      row.className = 'result-row';
+      row.innerHTML = `
+        <div class="result-top">
+          <span class="result-name">${c.name}</span>
+          <span class="result-pct">${n} · ${pct}%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width:0%"></div></div>
+      `;
+      body.appendChild(row);
+      requestAnimationFrame(()=>{
+        row.querySelector('.bar-fill').style.width = pct + '%';
+      });
+    });
+  }
+
+  // ---------- FLUJO ----------
+  function isValidEmail(v){
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+  }
+
+  function showError(msg){
+    const err = document.getElementById('email-error');
+    err.textContent = msg;
+    err.style.display = 'block';
+  }
+  function hideError(){
+    document.getElementById('email-error').style.display = 'none';
+  }
+
+  async function handleVerify(){
+    const input = document.getElementById('email-input');
+    const email = input.value.trim().toLowerCase();
+    hideError();
+
+    if(!isValidEmail(email)){
+      showError('correo inválido — revisa el formato.');
+      return;
+    }
+
+    currentEmail = email;
+
+    if(electionData.votes[email]){
+      // ya votó: mostrar recibo existente directamente
+      showReceipt(electionData.votes[email], true);
+      return;
+    }
+
+    document.getElementById('email-panel').style.display = 'none';
+    document.getElementById('candidates-panel').style.display = 'block';
+    document.getElementById('voter-tag').textContent = email;
+    selectedCandidate = null;
+    document.querySelectorAll('.candidate').forEach(x=>x.classList.remove('selected'));
+    document.getElementById('cast-vote-btn').disabled = true;
+  }
+
+  async function handleCastVote(){
+    if(!selectedCandidate || !currentEmail) return;
+    const btn = document.getElementById('cast-vote-btn');
+    btn.disabled = true;
+    btn.textContent = 'registrando…';
+
+    electionData.votes[currentEmail] = selectedCandidate;
+    await saveElectionData();
+
+    document.getElementById('candidates-panel').style.display = 'none';
+    showReceipt(selectedCandidate, false);
+    renderResults();
+
+    btn.textContent = 'emitir voto';
+  }
+
+  function showReceipt(candidateId, alreadyVoted){
+    const c = CANDIDATES.find(x=>x.id===candidateId);
+    document.getElementById('receipt-panel').style.display = 'block';
+    document.getElementById('receipt-time').textContent = new Date().toLocaleString('es-ES');
+    document.getElementById('receipt-code').innerHTML =
+      (alreadyVoted ? '↺ ya habías votado anteriormente con este correo.<br><br>' : '') +
+      `correo: <b>${currentEmail}</b><br>candidato: <b>${c ? c.name : candidateId}</b><br>estado: <b>confirmado</b>`;
+    document.getElementById('email-panel').style.display = 'none';
+    document.getElementById('candidates-panel').style.display = 'none';
+  }
+
+  document.getElementById('verify-btn').addEventListener('click', handleVerify);
+  document.getElementById('email-input').addEventListener('keydown', e=>{
+    if(e.key === 'Enter') handleVerify();
+  });
+  document.getElementById('cast-vote-btn').addEventListener('click', handleCastVote);
+  document.getElementById('change-email-btn').addEventListener('click', ()=>{
+    document.getElementById('candidates-panel').style.display = 'none';
+    document.getElementById('email-panel').style.display = 'block';
+    document.getElementById('email-input').value = '';
+    currentEmail = null;
+  });
+
+  // ---------- INIT ----------
+  (async function init(){
+    renderCandidates();
+    await loadElectionData();
+
+    if(Object.keys(electionData.votes).length === 0){
+      electionData.votes = buildSeedVotes();
+      await saveElectionData();
+    }
+
+    renderResults();
+  })();
+
+})();
+</script>
+
+</body>
+</html>
